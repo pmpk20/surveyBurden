@@ -165,7 +165,7 @@ path_burden_traversals <- function(qsf, method = c("auto", "exact", "sample"),
   answer_weights <- normalise_answer_weights(answer_weights, qsf, ctx, field_domains)
   components <- NULL
   if (!is.null(answer_weights)) {
-    parsed_vars <- unique(unlist(lapply(ctx$parsed, `[[`, "vars")))
+    parsed_vars <- as.character(unique(unlist(lapply(ctx$parsed, `[[`, "vars"))))
     unsupported_aliases <- intersect(names(answer_weights),
       sub("^@\\?", "@", parsed_vars[startsWith(parsed_vars, "@?")]))
     if (length(unsupported_aliases)) {

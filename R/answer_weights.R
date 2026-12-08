@@ -10,7 +10,7 @@ normalise_answer_weights <- function(answer_weights, qsf, ctx, field_domains = N
   if (any(startsWith(nm, "@?")) || any(startsWith(nm, "@@"))) {
     cli::cli_abort("{.arg answer_weights} requires question IDs or stored-field names; internal free gates and loop-count keys are not supported. Use {.arg loop_weights} for loop counts.")
   }
-  vars <- unique(unlist(lapply(ctx$parsed, `[[`, "vars")))
+  vars <- as.character(unique(unlist(lapply(ctx$parsed, `[[`, "vars"))))
   field_names <- c(vars[startsWith(vars, "@")], paste0("@", names(field_domains)))
   nodes <- qsf_flow(qsf)[["Flow"]]
   field_names <- c(field_names, paste0("@", branch_fields(nodes)))

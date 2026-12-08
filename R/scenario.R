@@ -97,7 +97,7 @@ flow_condition_vars <- function(q) {
   })
   vars
 }
-display_condition_vars <- function(ctx) unique(unlist(lapply(ctx$parsed, `[[`, "vars")))
+display_condition_vars <- function(ctx) as.character(unique(unlist(lapply(ctx$parsed, `[[`, "vars"))))
 
 #' Translate a scenario into answer weights and loop point masses; validate.
 #' @noRd
@@ -297,4 +297,70 @@ print.scenario_burden <- function(x, ...) {
     cli::cli_text("Not fixed, so modelled as possibilities where they apply: {.val {x$unspecified}}.")
   }
   invisible(x)
+}
+
+#' Inputs a named scenario can fix
+#'
+#' Lists the questions, stored fields and loops whose values change modelled
+#' burden -- those read by a display or branch condition, and Loop & Merge
+#' blocks with a known maximum -- with readable labels and raw ids, for
+#' building scenarios without knowing internal ids. Answers to other questions
+#' change no modelled burden and are not listed.
+#'
+#' @param source A `.qsf` path or `qsf_raw` object.
+#' @param spec Optional [assessment_spec()] for the same survey (its
+#'   `field_domains` supply stored-field values; forced-response handling
+#'   follows its settings).
+#' @return A tibble: `input` (question id, stored field or loop block id),
+#'   `kind` (`"answer"`, `"stored_field"` or `"loop"`), `label`, `role`
+#'   (`"routing"`, `"display"` or `"loop_count"`), `multiple` (multi-select),
+#'   `forced` (forced response), `choices` (list of named character vectors:
+#'   values are raw ids, names are display labels; `NULL` when values are
+#'   free) and `max` (loop maximum).
+#' @examples
+#' qsf_path <- system.file("extdata", "demo_travel_survey.qsf",
+#'                         package = "surveyBurden")
+#' scenario_choices(qsf_path)
+#' @export
+scenario_choices <- function(source, spec = NULL) {
+  q <- as_survey_input(source)
+  if (is.null(spec)) spec <- assessment_spec(q) else check_fingerprint(spec, q)
+  s <- spec$settings
+  scored <- score_burden(parse_qsf(q), scheme = s$scheme)
+  blocks <- resolve_live_blocks(q)
+  ctx <- traversal_context(q, scored, blocks, list(), s$respect_force_response)
+  fv <- flow_condition_vars(q); dv <- display_condition_vars(ctx)
+  vars <- union(fv, dv)
+  payloads <- index_questions(q)
+  qv <- intersect(scored$question_id, vars[vars %in% names(ctx$choices)])
+  qv <- qv[ctx$stype[qv] %in% c("single_choice", "multi_choice")]
+  lab <- function(id) {
+    t <- trimws(gsub("\\s+", " ", gsub("<[^>]+>|&nbsp;", " ", scored$question_text[match(id, scored$question_id)])))
+    ifelse(nchar(t) > 90, paste0(substr(t, 1, 87), "..."), t)
+  }
+  choice_labels <- function(id) {
+    ids <- ctx$choices[[id]]
+    ch <- payloads[[id]]$Choices %||% list()
+    l <- vapply(ids, function(k) {
+      d <- ch[[k]]$Display %||% k
+      trimws(gsub("\\s+", " ", gsub("<[^>]+>|&nbsp;", " ", d)))
+    }, character(1))
+    stats::setNames(ids, l)
+  }
+  fields <- sort(vars[startsWith(vars, "@") & !startsWith(vars, "@?") & !startsWith(vars, "@@")])
+  loops <- blocks[!is.na(blocks$loop_max) & blocks$in_loop, ]
+  dom <- spec$declarations$field_domains
+  tibble::tibble(
+    input = c(qv, substring(fields, 2L), loops$block_id),
+    kind = c(rep("answer", length(qv)), rep("stored_field", length(fields)), rep("loop", nrow(loops))),
+    label = c(lab(qv), substring(fields, 2L), loops$block_name),
+    role = c(ifelse(qv %in% fv, "routing", "display"), ifelse(fields %in% fv, "routing", "display"),
+             rep("loop_count", nrow(loops))),
+    multiple = c(ctx$stype[qv] == "multi_choice", rep(FALSE, length(fields) + nrow(loops))),
+    forced = c(qv %in% ctx$forced, rep(FALSE, length(fields) + nrow(loops))),
+    choices = c(lapply(qv, choice_labels),
+                lapply(substring(fields, 2L), function(f) if (is.null(dom[[f]])) NULL else
+                  stats::setNames(as.character(dom[[f]]), as.character(dom[[f]]))),
+                rep(list(NULL), nrow(loops))),
+    max = c(rep(NA_integer_, length(qv) + length(fields)), as.integer(loops$loop_max)))
 }

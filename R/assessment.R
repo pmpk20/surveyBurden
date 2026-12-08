@@ -420,3 +420,68 @@ as_type <- function(v, type) {
          character = as.character(v), logical = as.logical(v),
          cli::cli_abort("Unsupported value type {.val {type}}."))
 }
+
+#' Carry an assessment specification over to another version of the survey
+#'
+#' Builds a specification for `source` (for example a revised questionnaire)
+#' with the same settings as `spec`. Each id-specific declaration (score
+#' override, choice task, loop weights, field domain) and each named scenario
+#' is checked against the new survey separately: those that do not apply
+#' there are left out, never copied to a missing id, and listed in the
+#' `dropped` attribute with the reason. Review decisions are not carried over.
+#'
+#' @param spec An [assessment_spec()].
+#' @param source The other survey (`.qsf` path or `qsf_raw`).
+#' @return A `burden_assessment_spec` with attribute `dropped`: a tibble of
+#'   `item` and `reason`.
+#' @examples
+#' qsf_path <- system.file("extdata", "demo_travel_survey.qsf",
+#'                         package = "surveyBurden")
+#' other <- system.file("extdata", "demo_simple_linear.qsf", package = "surveyBurden")
+#' x <- transfer_spec(assessment_spec(qsf_path, overrides = c(QID19 = 10)), other)
+#' attr(x, "dropped")
+#' @export
+transfer_spec <- function(spec, source) {
+  q <- as_survey_input(source)
+  s <- spec$settings; d <- spec$declarations
+  base <- assessment_spec(q, scheme = s$scheme, respect_force_response = s$respect_force_response,
+                          max_paths = s$max_paths, max_condition_states = s$max_condition_states,
+                          sampler = spec$sampler)
+  dropped <- list()
+  keep <- function(item, try_spec) {
+    tryCatch(try_spec(), error = function(e) {
+      dropped[[length(dropped) + 1L]] <<- c(item, gsub("\\s+", " ", conditionMessage(e)))
+      NULL
+    })
+  }
+  ov <- d$overrides
+  for (k in names(ov)) if (is.null(keep(paste0("override ", k), function()
+    assessment_spec(q, overrides = ov[k])))) ov <- ov[names(ov) != k]
+  ct <- d$choice_tasks
+  if (!is.null(ct)) {
+    ok <- vapply(seq_len(nrow(ct)), function(i) !is.null(keep(paste0("choice task ", ct$question_id[i]),
+      function() assessment_spec(q, choice_tasks = ct[i, , drop = FALSE]))), logical(1))
+    ct <- if (any(ok)) ct[ok, , drop = FALSE] else NULL
+    if (!is.null(ct)) rownames(ct) <- NULL
+  }
+  lw <- d$loop_weights
+  for (k in names(lw)) if (is.null(keep(paste0("loop weights ", k), function()
+    assessment_spec(q, loop_weights = lw[k])))) lw[[k]] <- NULL
+  fd <- d$field_domains
+  known_fields <- substring(Filter(function(v) startsWith(v, "@"), flow_condition_vars(q)), 2L)
+  for (k in names(fd)) if (!k %in% known_fields) {
+    dropped[[length(dropped) + 1L]] <- c(paste0("field values ", k), "No branch condition in this survey reads this field.")
+    fd[[k]] <- NULL
+  }
+  sc <- Filter(function(x) !is.null(keep(paste0("scenario ", x$name), function()
+    assessment_spec(q, scenarios = list(x), field_domains = if (length(fd)) fd else NULL))), spec$scenarios)
+  out <- assessment_spec(q, scheme = s$scheme, overrides = if (length(ov)) ov else NULL,
+                         choice_tasks = ct, field_domains = if (length(fd)) fd else NULL,
+                         loop_weights = if (length(lw)) lw else NULL,
+                         respect_force_response = s$respect_force_response,
+                         max_paths = s$max_paths, max_condition_states = s$max_condition_states,
+                         scenarios = sc, sampler = spec$sampler)
+  m <- if (length(dropped)) do.call(rbind, dropped) else matrix(character(0), 0, 2)
+  attr(out, "dropped") <- tibble::tibble(item = m[, 1], reason = m[, 2])
+  out
+}

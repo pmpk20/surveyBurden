@@ -243,3 +243,10 @@ test_that("numeric-entry aliases evaluate raw TRUE and FALSE as values", {
     answer_weights = list(`@q://QID1/ChoiceNumericEntryValue/1` = c(`TRUE` = .3, `FALSE` = .7)))
   expect_equal(aw_distribution(x), c(`1` = 1))
 })
+
+test_that("answer weights work on a survey with no display logic", {
+  q <- lp_qsf(list(list(id = "BL_A", qs = list(fg_mc("QID1", 2), fg_mc("QID2", 2)))))
+  x <- aw_run(q, method = "exact", output = "summary", overrides = c(QID1 = 1, QID2 = 2),
+              answer_weights = list(QID1 = c("1" = 1)))
+  expect_equal(unique(x$totals$points), 3)
+})

@@ -1,5 +1,42 @@
 # surveyBurden (development version)
 
+## Practitioner workflow
+
+* New `assessment_spec()` records every input to an assessment: the survey's
+  content fingerprint (never its path), the engine version, every setting
+  including defaults, declarations, named scenarios, sampler settings and
+  review decisions. `write_assessment_spec()` and `read_assessment_spec()`
+  save and reload it as JSON exactly; unsupported schema versions fail with a
+  clear message. `run_assessment()` refuses a survey whose fingerprint does not
+  match. `transfer_spec()` carries settings to another version of a survey,
+  re-checking each id-specific declaration there and listing what it leaves out.
+* New `burden_scenario()` and `scenario_burden()`: named respondent scenarios
+  that fix answers, stored-field values and loop counts. Unfixed inputs stay
+  modelled possibilities, so a partly specified scenario has a distribution.
+  Fixed answers apply only where their question is shown. A scenario whose
+  routes all end early reports no completion burden rather than zero; an
+  impossible scenario is an error. `scenario_choices()` lists the inputs a
+  scenario can fix, with readable labels. Scenarios are design calculations
+  under stated assumptions, not forecasts.
+* New `assumption_review()` and `review_decision()`: the assumptions worth
+  checking (candidate choice tasks, inferred scores, loop weights, stored
+  fields, unsupported or approximated logic), each with its current value and
+  a status of unreviewed, accepted, deferred or changed.
+* New `compare_assessments()` compares two versions of a questionnaire:
+  burden quantiles, question changes (matched by id; reused ids flagged; text
+  similarity only suggests matches), block inventory contributions, routing
+  features, shared scenarios and differing settings.
+* New `review_agenda()` ranks factual, table-backed findings for an
+  assessment or a comparison by a fixed, documented rule. It does not
+  recommend deleting questions or predict dropout.
+
+## Bug fixes
+
+* `path_burden_traversals()` with `answer_weights` no longer fails on a survey
+  that has no display logic.
+
+## Speed
+
 * Route enumeration reuses the remaining flow after an earlier stored field
   is no longer read. Display-logic enumeration evaluates each condition only
   for the distinct inputs it reads, and reuses conditional calculations across

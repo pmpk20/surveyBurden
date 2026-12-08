@@ -4,12 +4,14 @@
 \alias{transfer_spec}
 \title{Carry an assessment specification over to another version of the survey}
 \usage{
-transfer_spec(spec, source)
+transfer_spec(spec, source, name = NULL)
 }
 \arguments{
 \item{spec}{An \code{\link[=assessment_spec]{assessment_spec()}}.}
 
 \item{source}{The other survey (\code{.qsf} path or \code{qsf_raw}).}
+
+\item{name}{Optional file-name label, as in \code{\link[=assessment_spec]{assessment_spec()}}.}
 }
 \value{
 A \code{burden_assessment_spec} with attribute \code{dropped}: a tibble of

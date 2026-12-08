@@ -447,6 +447,7 @@ as_type <- function(v, type) {
 #'
 #' @param spec An [assessment_spec()].
 #' @param source The other survey (`.qsf` path or `qsf_raw`).
+#' @param name Optional file-name label, as in [assessment_spec()].
 #' @return A `burden_assessment_spec` with attribute `dropped`: a tibble of
 #'   `item` and `reason`.
 #' @examples
@@ -456,10 +457,10 @@ as_type <- function(v, type) {
 #' x <- transfer_spec(assessment_spec(qsf_path, overrides = c(QID19 = 10)), other)
 #' attr(x, "dropped")
 #' @export
-transfer_spec <- function(spec, source) {
+transfer_spec <- function(spec, source, name = NULL) {
   q <- as_survey_input(source)
   s <- spec$settings; d <- spec$declarations
-  nm <- if (inherits(source, "qsf_raw")) NULL else source
+  nm <- name %||% (if (inherits(source, "qsf_raw")) NULL else source)
   dropped <- list()
   keep <- function(item, try_spec) {
     tryCatch(try_spec(), error = function(e) {

@@ -27,3 +27,9 @@ test_that("scenario_choices lists condition inputs with readable labels and raw 
   # a non-trigger question is not listed
   expect_false("QID26" %in% sc$input)
 })
+
+test_that("transfer_spec labels the new survey by the supplied name", {
+  other <- system.file("extdata", "demo_simple_linear.qsf", package = "surveyBurden")
+  x <- transfer_spec(assessment_spec(demo_qsf()), read_qsf(other), name = "revised.qsf")
+  expect_identical(x$source$name, "revised.qsf")
+})

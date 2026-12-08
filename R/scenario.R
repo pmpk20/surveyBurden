@@ -77,11 +77,10 @@ new_scenario <- function(name, answers, fields, loops, description) {
 #' @export
 print.burden_scenario <- function(x, ...) {
   cli::cli_text("{.strong Scenario} {.val {x$name}}{if (nzchar(x$description)) paste0(': ', x$description) else ''}")
-  show <- function(l) vapply(names(l), function(k) {
-    v <- l[[k]]; paste0(k, " = ", if (identical(v, "")) "(unanswered)" else paste(v, collapse = "+"))
-  }, character(1))
-  b <- c(show(x$answers), show(stats::setNames(x$fields, paste0("@", names(x$fields)))),
-         show(x$loops))
+  show <- function(l, prefix = "") vapply(names(l), function(k) {
+    v <- l[[k]]; paste0(prefix, k, " = ", if (identical(v, "")) "(unanswered)" else paste(v, collapse = "+"))
+  }, character(1), USE.NAMES = FALSE)
+  b <- c(show(x$answers), show(x$fields, "@"), show(x$loops))
   if (length(b)) cli::cli_bullets(stats::setNames(b, rep("*", length(b)))) else
     cli::cli_text("Nothing fixed: every input is a modelled possibility.")
   invisible(x)

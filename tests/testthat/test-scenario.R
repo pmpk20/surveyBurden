@@ -104,3 +104,9 @@ test_that("scenarios on the demo survey: nested hidden trigger and stored defaul
   expect_true(all(c("QID6", "QID23") %in% r$inputs$input))
   expect_true(all(is.finite(r$burden$points)))
 })
+
+test_that("scenarios and their results print", {
+  expect_no_error(capture.output(print(burden_scenario("a", answers = list(QID1 = "1")))))
+  expect_no_error(capture.output(print(burden_scenario("b"))))
+  expect_no_error(capture.output(print(burden_scenario("c", fields = list(F = "x"), loops = list(BL = 2L)))))
+})

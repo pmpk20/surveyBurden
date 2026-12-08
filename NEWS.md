@@ -1,4 +1,4 @@
-# surveyBurden (development version)
+# surveyBurden 0.4.0
 
 ## Practitioner workflow
 
@@ -27,8 +27,18 @@
   similarity only suggests matches), block inventory contributions, routing
   features, shared scenarios and differing settings.
 * New `review_agenda()` ranks factual, table-backed findings for an
-  assessment or a comparison by a fixed, documented rule. It does not
-  recommend deleting questions or predict dropout.
+  assessment or a comparison by a fixed, documented rule, including the
+  complete routes with the highest median burden and the blocks that set them
+  apart. It does not recommend deleting questions or predict dropout.
+* New `assumption_sensitivity()` recalculates the report with one reviewable
+  assumption changed at a time (inferred scores one point either way, loop
+  weights tilted towards fewer or more passes, suggested choice tasks
+  declared), up to `max_alternatives` recalculations. Passed to
+  `review_agenda(sensitivity = )`, it ranks assumptions by how far they moved
+  the median; without it no assumption is ranked by consequence.
+* `run_assessment(report = )` reuses a report calculated for the same inputs,
+  so changing only scenarios or review decisions does not repeat route
+  enumeration. A report for other inputs is refused.
 
 ## Bug fixes
 

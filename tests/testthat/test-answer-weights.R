@@ -1,34 +1,4 @@
 # Public answer_weights behaviour, with burdens and probabilities worked by hand.
-aw_run <- function(...) suppressMessages(suppressWarnings(path_burden_traversals(...)))
-aw_fixture <- function() lp_qsf(list(list(id = "BL_A", qs = list(
-  fg_mc("QID1", 2),
-  fg_mc("QID2", 2, fg_logic(lp_sel("QID1", 1))),
-  fg_mc("QID3", 2, fg_logic(lp_sel("QID1", 2)))
-))))
-aw_scores <- c(QID1 = 1, QID2 = 10, QID3 = 20)
-aw_distribution <- function(x) {
-  d <- stats::aggregate(weight ~ points, as.data.frame(x), sum)
-  stats::setNames(d$weight, d$points)
-}
-aw_flow_fixture <- function(end_early = FALSE) {
-  q <- lp_qsf(list(
-    list(id = "BL_Start", qs = list(fg_mc("QID1", 2))),
-    list(id = "BL_Yes", qs = list(fg_mc("QID2", 2, fg_logic(lp_sel("QID1", 1)))))
-  ))
-  branch <- list(Type = "Branch", FlowID = "FL_Branch",
-    BranchLogic = fg_logic(lp_sel("QID1", 1)),
-    Flow = if (end_early) list(list(Type = "EndSurvey", FlowID = "FL_End")) else
-      list(list(Type = "Standard", ID = "BL_Yes", FlowID = "FL_Yes")))
-  q$SurveyElements <- lapply(q$SurveyElements, function(e) {
-    if (identical(e$Element, "FL")) {
-      e$Payload$Flow <- list(list(Type = "Standard", ID = "BL_Start", FlowID = "FL_Start"), branch)
-      if (end_early) e$Payload$Flow <- c(e$Payload$Flow,
-        list(list(Type = "Standard", ID = "BL_Yes", FlowID = "FL_Yes")))
-    }
-    e
-  })
-  q
-}
 
 test_that("NULL and empty answer weights preserve output and random state", {
   q <- aw_fixture()

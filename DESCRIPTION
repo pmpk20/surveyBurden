@@ -34,5 +34,6 @@ Imports:
     cli,
     grid,
     jsonlite,
-    tibble
+    tibble,
+    tools
 Config/roxygen2/version: 8.1.0

@@ -27,7 +27,13 @@
 assumption_review <- function(spec, source) {
   q <- as_survey_input(source)
   check_fingerprint(spec, q)
-  issues <- review_issues_for(q, spec)
+  review_with_status(spec, q)
+}
+
+# `cert`: a calculation_certainty() result for the same survey and settings,
+# reused when the caller already has one.
+review_with_status <- function(spec, q, cert = NULL) {
+  issues <- review_issues_for(q, spec, cert)
   d <- spec$declarations
   changed <- rep(NA_character_, nrow(issues))
   for (i in seq_len(nrow(issues))) {
@@ -88,7 +94,7 @@ norm_review <- function(x) {
 
 #' The undecided issue list for a survey and specification.
 #' @noRd
-review_issues_for <- function(q, spec) {
+review_issues_for <- function(q, spec, cert = NULL) {
   s <- spec$settings; d <- spec$declarations
   scored <- adjust_scores(score_burden(parse_qsf(q), scheme = s$scheme), s$scheme,
                           d$choice_tasks, NULL)
@@ -149,7 +155,7 @@ review_issues_for <- function(q, spec) {
         "A stored-field comparison the engine cannot evaluate exactly.",
         "Both outcomes of the condition are treated as possible.")
   }
-  cert <- calculation_certainty(q, scheme = s$scheme, max_paths = s$max_paths,
+  if (is.null(cert)) cert <- calculation_certainty(q, scheme = s$scheme, max_paths = s$max_paths,
                                 max_condition_states = s$max_condition_states,
                                 overrides = d$overrides, choice_tasks = d$choice_tasks,
                                 field_domains = d$field_domains, loop_weights = d$loop_weights,

@@ -405,7 +405,7 @@ run_assessment <- function(spec, source, quiet = FALSE) {
     error = function(e) failed_scenario(sc, conditionMessage(e))))
   names(scen) <- vapply(spec$scenarios, `[[`, character(1), "name")
   structure(list(spec = spec, key = assessment_key(spec), report = report,
-                 scenarios = scen, review = assumption_review(spec, q)),
+                 scenarios = scen, review = review_with_status(spec, q, report$certainty)),
             class = "burden_assessment")
 }
 

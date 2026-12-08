@@ -47,3 +47,10 @@ test_that("stored fields: branch fields can be declared, display-only fields can
   expect_warning(r2 <- assumption_review(spec, q), "no branch tests")
   expect_identical(r2$status[r2$issue_id == "field:Panel"], "unreviewed")
 })
+
+test_that("run_assessment's review equals a standalone assumption_review", {
+  spec <- assessment_spec(demo_qsf(), loop_weights = list(BL8 = c(1, 2, 1)),
+                          review = review_decision("loop:BL6", "defer"))
+  a <- suppressMessages(run_assessment(spec, demo_qsf(), quiet = TRUE))
+  expect_identical(a$review, assumption_review(spec, demo_qsf()))
+})

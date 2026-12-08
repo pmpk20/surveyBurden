@@ -229,7 +229,7 @@ scenario_burden <- function(qsf, scenario, spec = NULL) {
     convention = paste(
       "Burden conditional on completing, with the scenario's inputs fixed and",
       "every other input a modelled possibility (equal weights). A design",
-      "calculation under stated assumptions, not a forecast.")
+      "calculation under stated assumptions. It is not a forecast.")
   ), class = "scenario_burden")
 }
 

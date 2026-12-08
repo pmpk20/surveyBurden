@@ -66,7 +66,7 @@ compare_assessments <- function(original, revised, mapping = NULL) {
   notes <- c(
     "Burden differences compare quantiles of two distributions; they are not within-person changes.",
     "Route numbers are not comparable between versions; routing is compared by counts and features.",
-    "Block differences are inventory contributions, not route-weighted or realised exposure.",
+    "Block differences are inventory contributions. They are not weighted by route or by realised exposure.",
     if (nrow(settings)) "The two assessments use different settings; see `settings`." else NULL,
     if (any(items$questionable, na.rm = TRUE)) "Some questions keep their id but have different content; check `questionable` items." else NULL,
     if (length(scenarios$scenario) && any(scenarios$sampled))

@@ -51,7 +51,7 @@ review_agenda <- function(x, n_top = 3L) {
     f <- f[o, ]
   }
   attr(f, "notes") <- c(
-    "Ranking is a fixed rule (see ?review_agenda), not a quality score.",
+    "Ranking follows a fixed rule (see ?review_agenda). It is not a quality score.",
     "Burden is not attributed to individual routes in this version.",
     "Findings describe modelled burden; they do not predict dropout, time or cost.")
   class(f) <- c("review_agenda", class(f))
@@ -119,7 +119,7 @@ agenda_assessment <- function(a, n_top) {
               format(round(max(med), 1)), format(round(min(med), 1))),
       magnitude = max(med), units = "GfS+ points",
       basis = "structural traversal under the scenario's fixed inputs",
-      limitations = "A design calculation under stated assumptions, not a forecast.",
+      limitations = "A design calculation under stated assumptions. It is not a forecast.",
       source = "scenarios")
   }
   b <- a$report$blocks

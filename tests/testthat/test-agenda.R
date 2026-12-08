@@ -45,3 +45,19 @@ test_that("comparison agenda: none for identical versions, edits for known edits
   expect_true(all(c("C-added", "C-removed") %in% g$finding_id))
   expect_identical(g$affected_ids[g$finding_id == "C-added"], "QID3")
 })
+
+test_that("route findings come from the report's route medians", {
+  a <- ag_assess(demo_qsf())
+  g <- review_agenda(a)
+  rt <- g[g$category == "route", ]
+  expect_true(nrow(rt) >= 1)
+  p <- a$report$paths
+  p <- p[p$status == "complete", ]
+  top <- p$path_id[which.max(p$burden_median)]
+  expect_identical(rt$finding_id[1], paste0("R-", top))
+  expect_equal(rt$magnitude[1], max(p$burden_median))
+  expect_match(rt$explanation[1], "lowest-burden complete route")
+  # single complete route: nothing to contrast, no route finding
+  one <- ag_assess(lp_qsf(list(list(id = "BL_A", qs = list(fg_mc("QID1", 2))))))
+  expect_false(any(review_agenda(one)$category == "route"))
+})

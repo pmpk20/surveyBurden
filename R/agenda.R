@@ -45,14 +45,14 @@ review_agenda <- function(x, n_top = 3L) {
   f <- if (inherits(x, "burden_comparison")) agenda_comparison(x, n_top) else
     if (inherits(x, "burden_assessment")) agenda_assessment(x, n_top) else
       cli::cli_abort("{.arg x} must come from {.fn run_assessment} or {.fn compare_assessments}.")
-  cat_order <- c("assumption", "scenario", "comparison", "routing", "block", "loop", "question")
+  cat_order <- c("assumption", "scenario", "comparison", "routing", "route", "block", "loop", "question")
   if (nrow(f)) {
     o <- order(f$priority, match(f$category, cat_order), -abs(f$magnitude %|NA|% 0), f$finding_id)
     f <- f[o, ]
   }
   attr(f, "notes") <- c(
     "Ranking follows a fixed rule (see ?review_agenda). It is not a quality score.",
-    "Burden is not attributed to individual routes in this version.",
+    "Route findings compare structural route medians. Routes are not weighted by how many respondents take them.",
     "Findings describe modelled burden; they do not predict dropout, time or cost.")
   class(f) <- c("review_agenda", class(f))
   f
@@ -121,6 +121,30 @@ agenda_assessment <- function(a, n_top) {
       basis = "structural traversal under the scenario's fixed inputs",
       limitations = "A design calculation under stated assumptions. It is not a forecast.",
       source = "scenarios")
+  }
+  p <- a$report$paths
+  p <- p[p$status == "complete" & !is.na(p$burden_median), ]
+  rts <- attr(a$report, "route_flowchart")$routes
+  route_blocks <- function(id) unlist(rts$block_ids[match(id, rts$path_id)])
+  if (nrow(p) > 1L && !is.null(rts)) {
+    low <- p[which.min(p$burden_median), ]
+    low_blocks <- route_blocks(low$path_id)
+    p <- p[order(-p$burden_median, p$path_id), ]
+    p <- p[p$burden_median > low$burden_median, ]
+    for (i in seq_len(min(n_top, nrow(p)))) {
+      extra <- setdiff(route_blocks(p$path_id[i]), low_blocks)
+      nm <- a$report$blocks$block_name[match(extra, a$report$blocks$block_id)]
+      out[[length(out) + 1L]] <- finding(paste0("R-", p$path_id[i]), 3, "route",
+        "Complete routes with the highest median burden", c(paste0("route ", p$path_id[i]), extra),
+        sprintf("High-burden route %d", p$path_id[i]),
+        sprintf("Median %s GfS+ points on this route against %s on the lowest-burden complete route (route %d).%s",
+                format(round(p$burden_median[i], 1)), format(round(low$burden_median, 1)), low$path_id,
+                if (length(extra)) paste0(" Blocks on this route but not that one: ", paste(nm, collapse = ", "), ".") else ""),
+        magnitude = p$burden_median[i], units = "GfS+ points",
+        basis = "route median over equally weighted display-logic combinations",
+        limitations = "Route numbers are internal labels. Medians are structural and do not say how many respondents take the route.",
+        source = "paths")
+    }
   }
   b <- a$report$blocks
   b <- b[order(-b$gfs_points, b$block_id), ]

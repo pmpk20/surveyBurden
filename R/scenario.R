@@ -198,6 +198,9 @@ scenario_burden <- function(qsf, scenario, spec = NULL) {
                    class = "surveyBurden_impossible_scenario")
   }
   complete_share <- sum(mass[!early[idx]]) / sum(mass)
+  # blocks on the routes this scenario can take (completing routes, unless none)
+  live <- mass > 0 & (if (complete_share > 0) !early[idx] else TRUE)
+  route_blocks <- unique(unlist(paths$block_ids[idx[live]]))
 
   probs <- c(0, .1, .25, .5, .75, .9, 1)
   stat <- c("min", "p10", "p25", "median", "p75", "p90", "max")
@@ -223,7 +226,7 @@ scenario_burden <- function(qsf, scenario, spec = NULL) {
                             minutes = pts / s$scheme$points_per_minute),
     complete_share = complete_share,
     inputs = scenario_roles(scenario, q, ctx, scored),
-    unspecified = scenario_unspecified(scenario, q, ctx, blocks),
+    unspecified = scenario_unspecified(scenario, q, ctx, blocks, scored, route_blocks),
     method = method, seed = smp$seed, n_draws = smp$n_draws,
     convention = paste(
       "Burden conditional on completing, with the scenario's inputs fixed and",
@@ -262,12 +265,16 @@ scenario_roles <- function(sc, q, ctx, scored) {
   tibble::tibble(input = m[, 1], kind = m[, 2], value = m[, 3], role = m[, 4], note = m[, 5])
 }
 
-scenario_unspecified <- function(sc, q, ctx, blocks) {
+# Condition inputs the scenario leaves open, limited to the routes it can
+# take: a question or loop on no such route cannot affect its burden.
+scenario_unspecified <- function(sc, q, ctx, blocks, scored, route_blocks) {
   vars <- union(flow_condition_vars(q), display_condition_vars(ctx))
   vars <- vars[!startsWith(vars, "@?") & !startsWith(vars, "@@")]
+  qblock <- stats::setNames(scored$block_id, scored$question_id)
+  on_route <- startsWith(vars, "@") | qblock[vars] %in% route_blocks
   fixed <- c(names(sc$answers), paste0("@", names(sc$fields)))
-  loops <- blocks$block_id[!is.na(blocks$loop_max)]
-  c(sort(setdiff(vars, fixed)), setdiff(loops, names(sc$loops)))
+  loops <- blocks$block_id[!is.na(blocks$loop_max) & blocks$block_id %in% route_blocks]
+  c(sort(setdiff(vars[on_route], fixed)), setdiff(loops, names(sc$loops)))
 }
 
 failed_scenario <- function(sc, message) {
@@ -292,6 +299,9 @@ scenario_line <- function(s) {
 #' @export
 print.scenario_burden <- function(x, ...) {
   cli::cli_text(scenario_line(x))
+  if (!is.na(x$complete_share %||% NA_real_)) {
+    cli::cli_text("{round(100 * x$complete_share)}% of modelled routes complete under this scenario. It is a model share of routes and does not predict how many respondents finish.")
+  }
   if (length(x$unspecified)) {
     cli::cli_text("Not fixed, so modelled as possibilities where they apply: {.val {x$unspecified}}.")
   }

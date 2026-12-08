@@ -110,3 +110,26 @@ test_that("scenarios and their results print", {
   expect_no_error(capture.output(print(burden_scenario("b"))))
   expect_no_error(capture.output(print(burden_scenario("c", fields = list(F = "x"), loops = list(BL = 2L)))))
 })
+
+test_that("'not fixed' lists only inputs on routes the scenario can take", {
+  spec <- assessment_spec(demo_qsf())
+  open <- suppressMessages(scenario_burden(demo_qsf(), burden_scenario("Open"), spec))
+  expect_true("BL8" %in% open$unspecified)
+  expect_true("QID23" %in% open$unspecified)
+  # some answer to the work-branch trigger skips BL11 (QID22-24)
+  trig <- c("QID2", "QID3", "QID6")
+  runs <- unlist(lapply(trig, function(t) lapply(c("1", "2", "3"), function(v)
+    tryCatch(suppressMessages(scenario_burden(demo_qsf(),
+      burden_scenario("x", answers = stats::setNames(list(v), t)), spec)), error = function(e) NULL))),
+    recursive = FALSE)
+  runs <- Filter(function(x) !is.null(x) && x$status == "ok", runs)
+  expect_true(any(vapply(runs, function(x) !"QID23" %in% x$unspecified, logical(1))))
+})
+
+test_that("the completing share is described as a model share of routes", {
+  q <- aw_flow_fixture(end_early = TRUE)
+  spec <- assessment_spec(q, overrides = c(QID1 = 1, QID2 = 10))
+  open <- suppressMessages(scenario_burden(q, burden_scenario("Open"), spec))
+  out <- paste(cli::cli_fmt(print(open)), collapse = " ")
+  expect_match(out, "of modelled routes complete")
+})

@@ -224,8 +224,20 @@ validate_spec_against <- function(spec, q) {
   invisible(TRUE)
 }
 
-#' Stable key for caching: changes when any input or the engine changes.
-#' @noRd
+#' Input key of an assessment specification
+#'
+#' An MD5 fingerprint of everything in a specification, including the survey
+#' fingerprint, every setting, declarations, scenarios, review decisions and
+#' the engine identity. Use it as a cache key or to check that a stored result
+#' belongs to the current inputs: any change to the inputs changes the key.
+#'
+#' @param spec An [assessment_spec()].
+#' @return A 32-character string.
+#' @examples
+#' qsf_path <- system.file("extdata", "demo_travel_survey.qsf",
+#'                         package = "surveyBurden")
+#' assessment_key(assessment_spec(qsf_path))
+#' @export
 assessment_key <- function(spec) {
   md5_string(jsonlite::toJSON(spec_to_list(spec), auto_unbox = TRUE, digits = NA,
                               null = "null", na = "null"))

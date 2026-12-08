@@ -1,3 +1,12 @@
+# surveyBurden (development version)
+
+* Route enumeration reuses the remaining flow after an earlier stored field
+  is no longer read. Display-logic enumeration evaluates each condition only
+  for the distinct inputs it reads, and reuses conditional calculations across
+  equivalent routes. Boolean expressions are prepared once, and live block
+  tables are assembled in one pass. Scores, route order, state limits and
+  approximation rules are unchanged.
+
 # surveyBurden 0.3.1
 
 * New `plot_route_flowchart()` draws a survey's routing as a flowchart: blocks with their GfS+ points, branch conditions in plain English, randomiser selections, loops, and the end of survey and screen-outs with route counts and median burden. Line widths show how many routes use each connection. It accepts a `.qsf` file, a survey read with `read_qsf()`, or a `burden_report()`. If the survey has more routes than the enumeration cap, it draws the flow without route counts or medians. Needs the ggplot2 package (suggested).

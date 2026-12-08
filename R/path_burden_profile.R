@@ -261,6 +261,23 @@ one_path_components <- function(q_always, q_maybe, block_ids,
   q_always_main <- setdiff(q_always, loop_qids)
   q_maybe_main  <- setdiff(q_maybe,  loop_qids)
   base <- sum(gfs[q_always_main], na.rm = TRUE)
+  # Unconditional questions outside loops affect only the base. Reuse the
+  # entire conditional calculation where the shown gates, Displayed references,
+  # conditional questions and active loops agree. The memo belongs to one
+  # engine call, so survey, scoring and enumeration settings are fixed.
+  cacheable <- !any(vapply(loop_weights, is.function, logical(1)))
+  if (cacheable) {
+    relevant <- unique(c(names(parsed), all_loop_qids,
+      unlist(lapply(parsed, `[[`, "vars")),
+      unlist(lapply(parsed, `[[`, "displayed"))))
+    path_key <- paste0("path:", rawToChar(serialize(list(
+      q_always[q_always %in% relevant], q_maybe, loop_bids), NULL, ascii = TRUE)))
+    hit <- memo[[path_key]]
+    if (!is.null(hit)) {
+      hit$base <- base
+      return(hit)
+    }
+  }
   unres <- list()
   flag <- function(q, why) unres[[length(unres) + 1L]] <<- data.frame(
     question_id = q, reason = why, stringsAsFactors = FALSE)
@@ -342,8 +359,10 @@ one_path_components <- function(q_always, q_maybe, block_ids,
 
   unresolved <- if (length(unres)) do.call(rbind, unres) else
     data.frame(question_id = character(0), reason = character(0), stringsAsFactors = FALSE)
-  list(base = base, loops = loops, display_dist = display_dist,
-       unresolved = unique(unresolved))
+  out <- list(base = base, loops = loops, display_dist = display_dist,
+              unresolved = unique(unresolved))
+  if (cacheable) memo[[path_key]] <- out
+  out
 }
 
 #' Exact distribution of a coupling component that contains Loop & Merge
@@ -482,18 +501,9 @@ loop_unit_dist <- function(u, s, parsed, gfs, q_always, permissive = character(0
       data.frame(.row = 1L)
     m <- nrow(grid)
     gcols <- lapply(grid, as.integer)
-    preds <- lapply(cmp$q, function(q) parsed[[q]]$predicate)
     gc <- vapply(cmp$q, function(q) gfs[[q]] %||% 0, numeric(1))
-    tpreds <- lapply(cmp$trig, function(q) parsed[[q]]$predicate)
-    b <- vapply(seq_len(m), function(r) {
-      a <- s
-      for (k in seq_along(st)) a[[names(st)[k]]] <- st[[k]][[gcols[[k]][r]]]
-      a[["@@iter"]] <- j
-      a <- settle_hidden_triggers(a, cmp$trig, tpreds, shown0, perm)
-      x <- 0
-      for (i in seq_along(cmp$q)) if (isTRUE(preds[[i]](a, shown0, permissive = perm))) x <- x + gc[i]
-      x
-    }, numeric(1))
+    b <- grid_burdens(st, gcols, m, cmp$q, cmp$trig, parsed, gc, shown0,
+                      fixed = c(s, list('@@iter' = j)), permissive = perm)
     group_sum(round(b, 1), rep(1 / m, m))
   }
   per_iter <- function(j) {
@@ -607,26 +617,67 @@ component_dist_exact <- function(grp, gvars, states, parsed, gfs, q_always) {
   # column-wise integer indices (df `[r, j]` per cell is slow in a tight loop),
   # per-question burden and predicate looked up once, not per grid row.
   gcols   <- lapply(grid, as.integer)
-  ng      <- seq_along(gvars)
-  preds   <- lapply(grp, function(q) parsed[[q]]$predicate)
   gfs_grp <- vapply(grp, function(q) gfs[[q]] %||% 0, numeric(1))
   trig    <- order_triggers(intersect(gvars, grp), parsed)   # conditional gates, in dependency order
-  tpreds  <- lapply(trig, function(q) parsed[[q]]$predicate)
 
-  burdens <- vapply(seq_len(n), function(r) {
-    assign <- lapply(ng, function(j) states[[j]][[gcols[[j]][r]]])
-    names(assign) <- gvars
-    assign <- settle_hidden_triggers(assign, trig, tpreds, shown0)
-    b <- 0
-    for (qi in seq_along(grp)) {
-      if (isTRUE(preds[[qi]](assign, shown0))) b <- b + gfs_grp[qi]
-    }
-    b
-  }, numeric(1))
+  burdens <- grid_burdens(states, gcols, n, grp, trig, parsed, gfs_grp, shown0)
 
   d <- group_sum(round(burdens, 1), rep(1, n))
   d$weight <- d$weight / n
   d
+}
+
+# A predicate reads only its own gates, often a tiny subset of the joint grid.
+# Evaluate each distinct assignment of those gates once, then gather its truth
+# values across the grid. Keep hidden-trigger settling identical to the scalar
+# engine, including its bounded fixed-point passes and logical free gates.
+grid_burdens <- function(states, indices, n, questions, triggers, parsed, points,
+                         shown, fixed = list(), permissive = character(0)) {
+  names(indices) <- names(states)
+  for (v in names(fixed)) if (!v %in% names(states)) {
+    states[[v]] <- list(fixed[[v]])
+    indices[[v]] <- rep.int(1L, n)
+  }
+  evaluate <- function(q) {
+    vars <- intersect(parsed[[q]]$vars, names(states))
+    cols <- indices[vars]
+    if (!length(cols)) {
+      return(rep.int(isTRUE(parsed[[q]]$predicate(list(), shown,
+                                                  permissive = permissive)), n))
+    }
+    key <- if (length(cols) == 1L) cols[[1L]] else do.call(paste, c(cols, sep = ':'))
+    first <- which(!duplicated(key))
+    values <- vapply(first, function(r) {
+      a <- lapply(vars, function(v) states[[v]][[indices[[v]][r]]])
+      names(a) <- vars
+      isTRUE(parsed[[q]]$predicate(a, shown, permissive = permissive))
+    }, logical(1))
+    values[match(key, key[first])]
+  }
+  for (pass in seq_along(triggers)) {
+    changed <- FALSE
+    for (t in triggers) {
+      st <- states[[t]]
+      active <- vapply(st, function(x) length(x) > 0L && !is.logical(x), logical(1))
+      reset <- active[indices[[t]]] & !evaluate(t)
+      if (any(reset)) {
+        empty <- which(vapply(st, function(x) identical(x, character(0)), logical(1)))
+        if (!length(empty)) {
+          empty <- length(st) + 1L
+          states[[t]][[empty]] <- character(0)
+        }
+        indices[[t]][reset] <- empty[1L]
+        changed <- TRUE
+      }
+    }
+    if (!changed) break
+  }
+  burden <- numeric(n)
+  for (i in seq_along(questions)) {
+    hit <- evaluate(questions[i])
+    burden[hit] <- burden[hit] + points[i]
+  }
+  burden
 }
 
 #' Primary-gate approximation for a component too large to enumerate exactly.

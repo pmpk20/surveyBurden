@@ -81,6 +81,23 @@ n_ebranch <- function(id, field, value, ...) {
   )
 }
 
+test_that("suffix reuse retains fields read again inside a later group", {
+  nodes <- list(
+    n_block("START"),
+    n_ebranch("FIRST", "flag1", "1", n_block("A")),
+    n_ebranch("SECOND", "flag2", "1", n_block("B")),
+    n_ebranch("THIRD", "flag3", "1", n_block("C")),
+    list(Type = "Group", FlowID = "LATER", Flow = list(
+      n_ebranch("REPEAT", "flag1", "1", n_block("A_AGAIN")))),
+    n_block("END"))
+  paths <- suppressMessages(enumerate_paths(nodes))
+  expect_equal(nrow(paths), 8L)
+  expect_true(all(vapply(paths$block_ids, function(ids)
+    ("A" %in% ids) == ("A_AGAIN" %in% ids), logical(1))))
+  expect_true(all(vapply(paths$decisions, function(d)
+    identical(unname(d['FIRST']), unname(d['REPEAT'])), logical(1))))
+})
+
 
 
 test_that("consecutive EmbeddedField branches on same field are grouped as one-of-k", {

@@ -68,17 +68,7 @@ parse_display_logic <- function(dl) {
     })
   })
 
-  predicate <- function(state, shown = NULL, permissive = character(0)) {
-    if (is.null(shown)) shown <- logical(0)
-    lit_val <- function(pl) {
-      if (length(permissive) && pl$var %in% permissive) return(TRUE)
-      pl$eval(state, shown)
-    }
-    group_vals <- vapply(parsed_groups, function(lits) {
-      combine_literals(lapply(lits, lit_val), lit_conjs(lits))
-    }, logical(1))
-    isTRUE(combine_groups(as.list(group_vals), group_types))
-  }
+  predicate <- compile_display_predicate(parsed_groups, group_types)
 
   # Can the logic be TRUE on a path where the questions in `off_path` are never
   # shown? Those questions are unanswered and not displayed, so their literals
@@ -106,6 +96,39 @@ parse_display_logic <- function(dl) {
   list(vars = unique(vars), predicate = predicate, refs = refs, fields = fields,
        displayed = unique(displayed), possible = possible,
        loop_blocks = unique(loop_blocks))
+}
+
+# Compile the fixed Boolean structure once. Enumeration can call a predicate
+# thousands of times; rebuilding conjunction lists on each call is unnecessary.
+# Literal evaluators remain the source of truth for every supported operator.
+compile_display_predicate <- function(groups, types) {
+  env <- new.env(parent = environment())
+  combine <- function(values, is_or) {
+    terms <- list(values[[1L]])
+    for (k in seq_along(values)[-1L]) {
+      if (is_or[k]) terms[[length(terms) + 1L]] <- values[[k]]
+      else terms[[length(terms)]] <- call("&", terms[[length(terms)]], values[[k]])
+    }
+    Reduce(function(a, b) call("|", a, b), terms)
+  }
+  i <- 0L
+  expressions <- lapply(groups, function(lits) {
+    values <- lapply(lits, function(pl) {
+      i <<- i + 1L
+      name <- paste0("literal_", i)
+      env[[name]] <- pl$eval
+      call("if", call("&&", call("length", as.name("permissive")),
+                           call("%in%", pl$var, as.name("permissive"))),
+           TRUE, call(name, as.name("state"), as.name("shown")))
+    })
+    combine(values, !is.na(lit_conjs(lits)) & lit_conjs(lits) == "Or")
+  })
+  expr <- combine(expressions, !is.na(types) & types != "AndIf")
+  fun <- function(state, shown = NULL, permissive = character(0)) NULL
+  body(fun) <- call("{", quote(if (is.null(shown)) shown <- logical(0)),
+                    call("isTRUE", expr))
+  environment(fun) <- env
+  fun
 }
 
 #' Parse one literal into `list(var, conj, eval)`

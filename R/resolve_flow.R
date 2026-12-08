@@ -375,6 +375,23 @@ enumerate_paths <- function(nodes, max_paths = 10000L, field_domains = list()) {
     paste(vapply(remaining, function(n) n$FlowID %||% n$Type %||% "?", character(1)),
           collapse = ",")
   }
+  # Once a stored field is no longer tested in the remaining flow, its value
+  # cannot affect any future outcome. Retaining it in the memo key repeats the
+  # same suffix for every combination of earlier field values.
+  suffix_fields <- new.env(parent = emptyenv())
+  fields_read <- function(remaining, key) {
+    hit <- suffix_fields[[key]]
+    if (!is.null(hit)) return(hit)
+    vars <- character(0)
+    visit <- function(nodes) for (node in nodes) {
+      if (identical(node$Type, "ExclusiveBranchGroup")) {
+        vars <<- c(vars, node$field)
+        for (branch in node$branches) visit(branch[["Flow"]] %||% list())
+      } else if (is.list(node[["Flow"]])) visit(node[["Flow"]])
+    }
+    visit(remaining)
+    suffix_fields[[key]] <- unique(vars)
+  }
   # Each outcome carries `bkey` == paste(blocks, collapse = ">"), built one
   # block at a time as outcomes are extended, so dedupe never re-collapses a
   # whole block sequence.
@@ -393,7 +410,9 @@ enumerate_paths <- function(nodes, max_paths = 10000L, field_domains = list()) {
     if (length(remaining) == 0L) {
       return(list(list(blocks = character(0), bkey = "", early = FALSE, decisions = list())))
     }
-    key <- paste0(key_of(remaining), "#", state_key(st))
+    suffix_key <- key_of(remaining)
+    live_fields <- fields_read(remaining, suffix_key)
+    key <- paste0(suffix_key, "#", state_key(st[names(st) %in% live_fields]))
     hit <- memo[[key]]
     if (!is.null(hit)) return(hit)
 

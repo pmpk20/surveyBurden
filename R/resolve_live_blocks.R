@@ -51,23 +51,30 @@ resolve_live_blocks <- function(qsf) {
       return(NULL)
     }
     loop <- block_loop_info(b)
-    tibble::tibble(
+    list(
       flow_order   = i,
       block_id     = id,
       block_name   = b$Description %||% NA_character_,
       in_loop      = loop$in_loop,
       loop_on_qid  = loop$loop_on_qid,
       loop_max     = loop$loop_max,
-      question_ids = list(block_question_ids(b))
+      question_ids = block_question_ids(b)
     )
   })
 
-  out <- do.call(rbind, rows)
-  if (is.null(out) || !nrow(out)) {
+  rows <- Filter(Negate(is.null), rows)
+  if (!length(rows)) {
     cli::cli_abort("The survey ends before any block is shown, so there is nothing to score.")
   }
-  out$flow_order <- seq_len(nrow(out))
-  out
+  tibble::tibble(
+    flow_order = seq_along(rows),
+    block_id = vapply(rows, `[[`, character(1), "block_id"),
+    block_name = vapply(rows, `[[`, character(1), "block_name"),
+    in_loop = vapply(rows, `[[`, logical(1), "in_loop"),
+    loop_on_qid = vapply(rows, `[[`, character(1), "loop_on_qid"),
+    loop_max = vapply(rows, `[[`, integer(1), "loop_max"),
+    question_ids = lapply(rows, `[[`, "question_ids")
+  )
 }
 
 #' QIDs of a block's questions, in order (page breaks skipped)

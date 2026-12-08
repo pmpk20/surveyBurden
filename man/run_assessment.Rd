@@ -4,7 +4,7 @@
 \alias{run_assessment}
 \title{Run an assessment specification}
 \usage{
-run_assessment(spec, source, quiet = FALSE)
+run_assessment(spec, source, quiet = FALSE, report = NULL)
 }
 \arguments{
 \item{spec}{A \code{\link[=assessment_spec]{assessment_spec()}}.}
@@ -12,6 +12,12 @@ run_assessment(spec, source, quiet = FALSE)
 \item{source}{The survey: a \code{.qsf} path or \code{qsf_raw} object.}
 
 \item{quiet}{Passed to \code{\link[=burden_report]{burden_report()}}.}
+
+\item{report}{Optional \code{burden_report} from an earlier \code{run_assessment()}
+whose specification differed only in scenarios, review decisions or
+sampler settings. It is reused instead of recalculated, so editing a
+scenario does not repeat route enumeration. A report made for any other
+inputs is refused.}
 }
 \value{
 An object of class \code{burden_assessment}: \code{spec}, \code{key} (an input

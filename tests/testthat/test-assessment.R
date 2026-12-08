@@ -93,3 +93,19 @@ test_that("a supplied name labels the source; only its base name is kept", {
   expect_identical(spec$source$name, "my survey.qsf")
   expect_identical(spec$source$fingerprint, assessment_spec(demo_qsf())$source$fingerprint)
 })
+
+test_that("run_assessment can reuse a report computed for the same inputs", {
+  base <- assessment_spec(demo_qsf(), overrides = c(QID19 = 10))
+  a0 <- suppressMessages(run_assessment(base, demo_qsf(), quiet = TRUE))
+  with_sc <- assessment_spec(demo_qsf(), overrides = c(QID19 = 10),
+    scenarios = list(burden_scenario("No car", answers = list(QID6 = "1"))),
+    review = review_decision("loop:BL6", "defer"))
+  full <- suppressMessages(run_assessment(with_sc, demo_qsf(), quiet = TRUE))
+  reused <- suppressMessages(run_assessment(with_sc, demo_qsf(), quiet = TRUE, report = a0$report))
+  expect_identical(reused, full)
+  # a report for different settings is refused, never silently reused
+  other <- suppressMessages(run_assessment(assessment_spec(demo_qsf()), demo_qsf(), quiet = TRUE))
+  expect_error(run_assessment(with_sc, demo_qsf(), quiet = TRUE, report = other$report), "different inputs")
+  expect_error(run_assessment(with_sc, demo_qsf(), quiet = TRUE,
+                              report = burden_report(demo_qsf(), quiet = TRUE)), "different inputs")
+})

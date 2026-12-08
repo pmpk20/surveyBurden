@@ -36,9 +36,9 @@
   declared), up to `max_alternatives` recalculations. Passed to
   `review_agenda(sensitivity = )`, it ranks assumptions by how far they moved
   the median; without it no assumption is ranked by consequence.
-* `run_assessment(report = )` reuses a report calculated for the same inputs,
+* `run_assessment(reuse = )` reuses the report of an earlier assessment of the same inputs,
   so changing only scenarios or review decisions does not repeat route
-  enumeration. A report for other inputs is refused.
+  enumeration. An assessment of other inputs is refused.
 
 ## Bug fixes
 

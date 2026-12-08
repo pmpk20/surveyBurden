@@ -380,11 +380,11 @@ spec_from_list <- function(x) {
 #' @param spec A [assessment_spec()].
 #' @param source The survey: a `.qsf` path or `qsf_raw` object.
 #' @param quiet Passed to [burden_report()].
-#' @param report Optional `burden_report` from an earlier `run_assessment()`
-#'   whose specification differed only in scenarios, review decisions or
-#'   sampler settings. It is reused instead of recalculated, so editing a
-#'   scenario does not repeat route enumeration. A report made for any other
-#'   inputs is refused.
+#' @param reuse Optional earlier result of `run_assessment()` whose
+#'   specification differed only in scenarios, review decisions or sampler
+#'   settings. Its report is reused instead of recalculated, so editing a
+#'   scenario does not repeat route enumeration. A result for any other inputs
+#'   is refused.
 #' @return An object of class `burden_assessment`: `spec`, `key` (an input
 #'   fingerprint for caching and mismatch detection), `report` (a
 #'   [burden_report()]), `scenarios` (a named list of [scenario_burden()]
@@ -400,25 +400,27 @@ spec_from_list <- function(x) {
 #' a$scenarios[["No car"]]$burden
 #' }
 #' @export
-run_assessment <- function(spec, source, quiet = FALSE, report = NULL) {
+run_assessment <- function(spec, source, quiet = FALSE, reuse = NULL) {
   if (!inherits(spec, "burden_assessment_spec")) {
     cli::cli_abort("{.arg spec} must be a {.cls burden_assessment_spec}.")
   }
   q <- as_survey_input(source)
   check_fingerprint(spec, q)
   s <- spec$settings; d <- spec$declarations
-  rkey <- report_key(spec)
-  if (!is.null(report)) {
-    if (!inherits(report, "burden_report") || !identical(attr(report, "assessment_report_key"), rkey)) {
-      cli::cli_abort("{.arg report} was calculated for different inputs; it cannot be reused for this specification.")
+  if (!is.null(reuse)) {
+    if (!inherits(reuse, "burden_assessment")) {
+      cli::cli_abort("{.arg reuse} must be an earlier result of {.fn run_assessment}.")
     }
+    if (!identical(report_key(reuse$spec), report_key(spec))) {
+      cli::cli_abort("{.arg reuse} was calculated for different inputs; its report cannot be reused for this specification.")
+    }
+    report <- reuse$report
   } else report <- burden_report(q, scheme = s$scheme, max_paths = s$max_paths,
                           max_condition_states = s$max_condition_states,
                           overrides = d$overrides, choice_tasks = d$choice_tasks,
                           field_domains = d$field_domains, loop_weights = d$loop_weights,
                           respect_force_response = s$respect_force_response,
                           quiet = quiet)
-  attr(report, "assessment_report_key") <- rkey
   scen <- lapply(spec$scenarios, function(sc) tryCatch(
     scenario_burden(q, sc, spec),
     error = function(e) failed_scenario(sc, conditionMessage(e))))

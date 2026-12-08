@@ -101,11 +101,13 @@ test_that("run_assessment can reuse a report computed for the same inputs", {
     scenarios = list(burden_scenario("No car", answers = list(QID6 = "1"))),
     review = review_decision("loop:BL6", "defer"))
   full <- suppressMessages(run_assessment(with_sc, demo_qsf(), quiet = TRUE))
-  reused <- suppressMessages(run_assessment(with_sc, demo_qsf(), quiet = TRUE, report = a0$report))
+  reused <- suppressMessages(run_assessment(with_sc, demo_qsf(), quiet = TRUE, reuse = a0))
   expect_identical(reused, full)
+  # the report itself is exactly burden_report()'s: nothing is stamped on it
+  expect_identical(a0$report, burden_report(demo_qsf(), quiet = TRUE, overrides = c(QID19 = 10)))
   # a report for different settings is refused, never silently reused
   other <- suppressMessages(run_assessment(assessment_spec(demo_qsf()), demo_qsf(), quiet = TRUE))
-  expect_error(run_assessment(with_sc, demo_qsf(), quiet = TRUE, report = other$report), "different inputs")
+  expect_error(run_assessment(with_sc, demo_qsf(), quiet = TRUE, reuse = other), "different inputs")
   expect_error(run_assessment(with_sc, demo_qsf(), quiet = TRUE,
-                              report = burden_report(demo_qsf(), quiet = TRUE)), "different inputs")
+                              reuse = burden_report(demo_qsf(), quiet = TRUE)), "earlier")
 })

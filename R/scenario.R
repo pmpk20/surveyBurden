@@ -294,7 +294,7 @@ scenario_line <- function(s) {
 print.scenario_burden <- function(x, ...) {
   cli::cli_text(scenario_line(x))
   if (length(x$unspecified)) {
-    cli::cli_text("Modelled possibilities (not fixed): {.val {x$unspecified}}.")
+    cli::cli_text("Not fixed, so modelled as possibilities where they apply: {.val {x$unspecified}}.")
   }
   invisible(x)
 }

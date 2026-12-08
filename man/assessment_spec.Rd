@@ -18,7 +18,8 @@ assessment_spec(
   max_condition_states = 10000L,
   scenarios = list(),
   sampler = list(),
-  review = NULL
+  review = NULL,
+  name = NULL
 )
 
 write_assessment_spec(spec, path)
@@ -39,6 +40,10 @@ read_assessment_spec(path)
 
 \item{review}{Assumption-review decisions, as returned by
 \code{\link[=review_decision]{review_decision()}} (a data frame), or \code{NULL}.}
+
+\item{name}{A label for the survey file, recorded in place of a path.
+Defaults to the file name of \code{source}, or the survey's name for a
+\code{qsf_raw} object. Only the base name is kept.}
 
 \item{spec}{A \code{burden_assessment_spec}.}
 

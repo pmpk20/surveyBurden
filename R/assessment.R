@@ -26,6 +26,9 @@
 #'   `n_draws` and `seed`, used for scenario traversals.
 #' @param review Assumption-review decisions, as returned by
 #'   [review_decision()] (a data frame), or `NULL`.
+#' @param name A label for the survey file, recorded in place of a path.
+#'   Defaults to the file name of `source`, or the survey's name for a
+#'   `qsf_raw` object. Only the base name is kept.
 #'
 #' @return An object of class `burden_assessment_spec`.
 #' @examples
@@ -39,12 +42,12 @@ assessment_spec <- function(source, scheme = gfs_scheme(), overrides = NULL,
                             loop_weights = NULL, respect_force_response = TRUE,
                             max_paths = 10000L, max_condition_states = 10000L,
                             scenarios = list(), sampler = list(),
-                            review = NULL) {
+                            review = NULL, name = NULL) {
   q <- as_survey_input(source)
   validate_condition_states(max_condition_states)
   spec <- structure(list(
     schema_version = ASSESSMENT_SCHEMA,
-    source = list(kind = "qsf", name = source_name(source),
+    source = list(kind = "qsf", name = if (is.null(name)) source_name(source) else basename(as.character(name)),
                   fingerprint = survey_fingerprint(q)),
     engine = engine_identity(),
     settings = list(
@@ -456,9 +459,7 @@ as_type <- function(v, type) {
 transfer_spec <- function(spec, source) {
   q <- as_survey_input(source)
   s <- spec$settings; d <- spec$declarations
-  base <- assessment_spec(q, scheme = s$scheme, respect_force_response = s$respect_force_response,
-                          max_paths = s$max_paths, max_condition_states = s$max_condition_states,
-                          sampler = spec$sampler)
+  nm <- if (inherits(source, "qsf_raw")) NULL else source
   dropped <- list()
   keep <- function(item, try_spec) {
     tryCatch(try_spec(), error = function(e) {
@@ -492,7 +493,7 @@ transfer_spec <- function(spec, source) {
                          loop_weights = if (length(lw)) lw else NULL,
                          respect_force_response = s$respect_force_response,
                          max_paths = s$max_paths, max_condition_states = s$max_condition_states,
-                         scenarios = sc, sampler = spec$sampler)
+                         scenarios = sc, sampler = spec$sampler, name = nm)
   m <- if (length(dropped)) do.call(rbind, dropped) else matrix(character(0), 0, 2)
   attr(out, "dropped") <- tibble::tibble(item = m[, 1], reason = m[, 2])
   out

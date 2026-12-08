@@ -87,3 +87,9 @@ test_that("run_assessment equals a direct burden_report call with the same setti
   expect_identical(a$report$items, direct$items)
   expect_identical(a$key, assessment_key(spec))
 })
+
+test_that("a supplied name labels the source; only its base name is kept", {
+  spec <- assessment_spec(read_qsf(demo_qsf()), name = "C:/private/folder/my survey.qsf")
+  expect_identical(spec$source$name, "my survey.qsf")
+  expect_identical(spec$source$fingerprint, assessment_spec(demo_qsf())$source$fingerprint)
+})

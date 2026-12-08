@@ -29,6 +29,10 @@
 #'   `burden_comparison` from [compare_assessments()].
 #' @param n_top Number of blocks and question changes to list as magnitude
 #'   findings.
+#' @param sensitivity Optional [assumption_sensitivity()] result for the same
+#'   inputs. Assumptions whose recalculated alternatives moved the median are
+#'   then listed at priority 2, largest move first. Without it, no assumption
+#'   is ranked by consequence.
 #' @return A tibble of class `review_agenda`: `finding_id`, `priority`,
 #'   `category`, `priority_rule`, `affected_ids`, `title`, `explanation`,
 #'   `magnitude`, `units`, `basis`, `limitations` and `source_table`, with
@@ -41,9 +45,9 @@
 #' review_agenda(a)
 #' }
 #' @export
-review_agenda <- function(x, n_top = 3L) {
+review_agenda <- function(x, n_top = 3L, sensitivity = NULL) {
   f <- if (inherits(x, "burden_comparison")) agenda_comparison(x, n_top) else
-    if (inherits(x, "burden_assessment")) agenda_assessment(x, n_top) else
+    if (inherits(x, "burden_assessment")) agenda_assessment(x, n_top, sensitivity) else
       cli::cli_abort("{.arg x} must come from {.fn run_assessment} or {.fn compare_assessments}.")
   cat_order <- c("assumption", "scenario", "comparison", "routing", "route", "block", "loop", "question")
   if (nrow(f)) {
@@ -71,8 +75,29 @@ finding <- function(id, priority, category, rule, affected, title, explanation,
 
 empty_agenda <- function() finding("x", 1, "x", "x", "x", "x", "x")[0, ]
 
-agenda_assessment <- function(a, n_top) {
+agenda_assessment <- function(a, n_top, sensitivity = NULL) {
   out <- list(empty_agenda())
+  if (!is.null(sensitivity)) {
+    if (!inherits(sensitivity, "assumption_sensitivity") ||
+        !identical(attr(sensitivity, "report_key"), report_key(a$spec))) {
+      cli::cli_abort("{.arg sensitivity} was calculated for different inputs than this assessment.")
+    }
+    for (iss in unique(sensitivity$issue_id)) {
+      r <- sensitivity[sensitivity$issue_id == iss, ]
+      if (all(r$median_change == 0)) next
+      k <- which.max(abs(r$median_change))
+      lab <- a$review$label[match(iss, a$review$issue_id)]
+      out[[length(out) + 1L]] <- finding(paste0("A-sens-", iss), 2, "assumption",
+        "Assumption whose recalculated alternatives move the median burden",
+        a$review$affected_ids[match(iss, a$review$issue_id)] %|NA|% iss,
+        paste("Consequential assumption:", lab %|NA|% iss),
+        paste0(paste(sprintf("%s: median %+.1f points", r$alternative, r$median_change), collapse = "; "), "."),
+        magnitude = r$median_change[k], units = "GfS+ points",
+        basis = attr(sensitivity, "basis"),
+        limitations = "Only the listed alternatives were recalculated; other values could move it more or less.",
+        source = "sensitivity")
+    }
+  }
   rv <- a$review
   uns <- rv[rv$category == "unsupported", ]
   for (i in seq_len(nrow(uns))) {

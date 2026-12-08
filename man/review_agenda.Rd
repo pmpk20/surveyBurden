@@ -4,7 +4,7 @@
 \alias{review_agenda}
 \title{Where to look first: a questionnaire-review agenda}
 \usage{
-review_agenda(x, n_top = 3L)
+review_agenda(x, n_top = 3L, sensitivity = NULL)
 }
 \arguments{
 \item{x}{A \code{burden_assessment} from \code{\link[=run_assessment]{run_assessment()}} or a
@@ -12,6 +12,11 @@ review_agenda(x, n_top = 3L)
 
 \item{n_top}{Number of blocks and question changes to list as magnitude
 findings.}
+
+\item{sensitivity}{Optional \code{\link[=assumption_sensitivity]{assumption_sensitivity()}} result for the same
+inputs. Assumptions whose recalculated alternatives moved the median are
+then listed at priority 2, largest move first. Without it, no assumption
+is ranked by consequence.}
 }
 \value{
 A tibble of class \code{review_agenda}: \code{finding_id}, \code{priority},

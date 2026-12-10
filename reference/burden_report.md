@@ -296,16 +296,16 @@ qsf_path <- system.file("extdata", "demo_travel_survey.qsf",
                          package = "surveyBurden")
 br <- burden_report(qsf_path)
 #> ℹ Reading survey
-#> ✔ Reading survey [6ms]
+#> ✔ Reading survey [7ms]
 #> 
 #> ℹ Scoring questions and working out routes
-#> ✔ Scoring questions and working out routes [49ms]
+#> ✔ Scoring questions and working out routes [78ms]
 #> 
 #> ℹ Checking calculation certainty
-#> ✔ Checking calculation certainty [16ms]
+#> ✔ Checking calculation certainty [25ms]
 #> 
 #> ℹ Working through display-logic combinations
-#> ✔ Working through display-logic combinations [25ms]
+#> ✔ Working through display-logic combinations [15ms]
 #> 
 br
 #> 

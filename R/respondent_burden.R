@@ -700,11 +700,15 @@ exposure_context <- function(responses, cols, payloads, blocks, q, n) {
     hit <- !is.na(v) & to_choice(qid, v) == code
     multi <- !is.na(v) & !hit & grepl(",", v, fixed = TRUE)
     if (any(multi)) {
+      # each distinct cell is split once (exports repeat the same few
+      # combinations across thousands of respondents)
       valid <- valid_codes(qid)
-      hit[multi] <- vapply(v[multi], function(cell) {
+      u <- unique(v[multi])
+      hu <- vapply(u, function(cell) {
         tk <- trimws(strsplit(cell, ",", fixed = TRUE)[[1]])
         all(tk %in% valid) && code %in% to_choice(qid, tk)
       }, logical(1), USE.NAMES = FALSE)
+      hit[multi] <- hu[match(v[multi], u)]
     }
     hit
   }

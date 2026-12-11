@@ -1,4 +1,4 @@
-# surveyBurden
+# surveyBurden <img src="man/figures/logo.png" align="right" height="139" alt="surveyBurden logo" />
 
 [![R-CMD-check](https://github.com/pmpk20/surveyBurden/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/pmpk20/surveyBurden/actions/workflows/R-CMD-check.yaml) [![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT) [![ORCID](https://img.shields.io/badge/ORCID-0000--0001--8550--466X-A6CE39?logo=orcid)](https://orcid.org/0000-0001-8550-466X) [![Codecov test coverage](https://codecov.io/gh/pmpk20/surveyBurden/graph/badge.svg)](https://app.codecov.io/gh/pmpk20/surveyBurden)
 
@@ -30,6 +30,22 @@ remotes::install_github("pmpk20/surveyBurden")
 ```
 
 To work from a local clone, use `pkgload::load_all("path/to/surveyBurden")` for one-off use, or `R CMD INSTALL path/to/surveyBurden` to install it.
+
+Loading the package with `library(surveyBurden)` prints:
+
+``` text
+                  .-- Q2 -- Q3 --.
+  survey -- Q1 --+               +-- Burden 0.4.0
+                  '-- Q4 --------'
+
+Measuring the Response Burden of Web Surveys
+Docs: https://pmpk20.github.io/surveyBurden/
+
+Please cite: King P (2026). surveyBurden: Measuring the Response Burden
+of Web Surveys. R package version 0.4.0,
+https://github.com/pmpk20/surveyBurden.
+Use citation("surveyBurden") for BibTeX.
+```
 
 surveyBurden depends on `jsonlite`, `cli` and `tibble`. It needs `httr2` only if you fetch surveys from the Qualtrics API.
 

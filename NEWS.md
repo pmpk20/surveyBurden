@@ -1,5 +1,7 @@
 # surveyBurden 0.4.0
 
+* Hex logo (`man/figures/logo.png`, drawn by `data-raw/make_logo.R`); the README shows the startup banner.
+
 ## Practitioner workflow
 
 * New `assessment_spec()` records every input to an assessment: the survey's
